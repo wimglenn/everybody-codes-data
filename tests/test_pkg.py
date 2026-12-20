@@ -11,6 +11,13 @@ def test_getattr(mocker):
     mock_get_inputs.assert_called_once_with(quest=1, event=2)
 
 
+def test_getattr_bonus(mocker):
+    mocker.patch("ecd._impl.get_quest_and_event", return_value=(1, 2))
+    mock_get_inputs = mocker.patch("ecd.get_bonus", return_value="test data")
+    assert ecd.bonus == "test data"
+    mock_get_inputs.assert_called_once_with(quest=1, event=2)
+
+
 def test_getattr_null(mocker):
     mocker.patch("ecd._impl.get_quest_and_event", return_value=(None, None))
     assert ecd.data is None
@@ -21,6 +28,24 @@ def test_get_inputs_cached(top):
     cached.write_text('{"k":"v"}')
     actual = ecd.get_inputs(quest=1, event=2, seed=3)
     assert actual == {"k": "v"}
+
+
+def test_get_bonus_cached(top, mocker):
+    cached = top / "everybody_codes_e2_q01.zip"
+    cached.touch()
+    extract = mocker.patch("ecd._impl.extract_bonus", return_value=("foo", "bar"))
+    actual = ecd.get_bonus(quest=1, event=2)
+    extract.assert_called_once_with(cached)
+    assert actual == ("foo", "bar")
+
+
+def test_get_bonus_uncached(top, mocker):
+    download = mocker.patch("ecd._impl.download_bonus")
+    extract = mocker.patch("ecd._impl.extract_bonus", return_value=("foo", "bar"))
+    actual = ecd.get_bonus(quest=1, event=2)
+    download.assert_called_once_with(quest=1, event=2)
+    extract.assert_called_once_with(top / "everybody_codes_e2_q01.zip")
+    assert actual == ("foo", "bar")
 
 
 def test_get_inputs_uncached(top, mocker):

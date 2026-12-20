@@ -1,3 +1,6 @@
+import json
+from zipfile import ZipFile
+
 import pytest
 
 from ecd import _impl
@@ -98,3 +101,31 @@ def test_get_http_with_proxy(monkeypatch, fake_token):
     http = _impl.get_http()
     assert http.proxy.host == "test-proxy"
     assert "everybody-codes-data" in http.headers["User-Agent"]
+
+
+def test_download_bonus(top, fake_token, pook):
+    pook.get("https://api.everybody.codes/event/2/1/bonusForSupporters").reply(200).body(b"foo")
+    path = _impl.download_bonus(quest=1, event=2)
+    assert path == top / f"everybody_codes_e2_q01.zip"
+    assert path.read_bytes() == b"foo"
+
+
+def test_download_bonus_fail(top, fake_token, pook):
+    pook.get("https://api.everybody.codes/event/2/1/bonusForSupporters").reply(412)
+    with pytest.raises(_impl.EcdError):
+        _impl.download_bonus(quest=1, event=2)
+
+
+def test_extract_bonus(top):
+    path = top / f"everybody_codes_e2_q01.zip"
+    answers = {"event": "2", "quest": "1"}
+    for part in "123":
+        answers["p" + part] = {str(n): "test-answer" for n in range(1, 101)}
+    with ZipFile(path, "w") as zf:
+        zf.writestr("answers.json", json.dumps(answers))
+        for part in "123":
+            for n in range(1, 101):
+                zf.writestr(f"input/{part}/{n}", "test-input")
+    all_inputs, all_answers = _impl.extract_bonus(path)
+    assert all_inputs == {p: ["test-input"] * 100 for p in "123"}
+    assert all_answers == {p: ["test-answer"] * 100 for p in "123"}
