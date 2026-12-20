@@ -1,15 +1,16 @@
+import json
 import logging
 import os
 import traceback
 from functools import cache
 from importlib.metadata import version
 from pathlib import Path
+from zipfile import ZipFile
 
 import urllib3
 from cryptography.hazmat.primitives.ciphers import algorithms
 from cryptography.hazmat.primitives.ciphers import Cipher
 from cryptography.hazmat.primitives.ciphers import modes
-
 
 log = logging.getLogger(__name__)
 
@@ -131,3 +132,30 @@ def get_quest_and_event():
             return quest, event
     log.warning("failed to introspect quest/event")
     return None, None
+
+
+def download_bonus(quest, event):
+    path = top / f"everybody_codes_e{event}_q{quest:02d}.zip"
+    http = get_http()
+    url = f"https://api.everybody.codes/event/{event}/{quest}/bonusForSupporters"
+    resp = http.request("GET", url)
+    if resp.status != 200:
+        log.warning("HTTP %d: %s", resp.status, resp.data.decode(errors="ignore"))
+        raise EcdError(f"HTTP {resp.status} from {url}")
+    path.write_bytes(resp.data)
+    log.debug("wrote %d bytes to memo %s", len(resp.data), path)
+    return path
+
+
+def extract_bonus(path):
+    zf = ZipFile(path)
+    answer = json.loads(zf.read("answers.json"))
+    all_inputs = {x: [] for x in "123"}
+    all_answers = {x: [] for x in "123"}
+    for part in "123":
+        inputs = all_inputs[part]
+        answers = all_answers[part]
+        for n in range(1, 101):
+            inputs.append(zf.read(f"input/{part}/{n}").decode())
+            answers.append(answer["p" + part][f"{n}"])
+    return all_inputs, all_answers

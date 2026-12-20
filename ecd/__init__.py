@@ -8,8 +8,17 @@ from urllib3 import BaseHTTPResponse
 from . import _impl
 from . import cli
 
-
 _log = logging.getLogger(__name__)
+
+
+BonusDict = t.TypedDict(
+    "BonusDict",
+    {
+        "1": list[str],
+        "2": list[str],
+        "3": list[str],
+    },
+)
 
 
 def get_inputs(*, quest: int, event: int, seed: int | None = None) -> dict[str, str]:
@@ -37,6 +46,19 @@ def get_inputs(*, quest: int, event: int, seed: int | None = None) -> dict[str, 
         path.write_text(serialized)
         _log.debug("wrote %d bytes to memo %s", len(serialized), path)
     return result
+
+
+def get_bonus(*, quest: int, event: int) -> tuple[BonusDict, BonusDict]:
+    """Return all 100 versions of the inputs and corresponding answers, available to
+    supporters (see https://everybody.codes/support/contributions)"""
+    fname = f"everybody_codes_e{event}_q{quest:02d}.zip"
+    path = _impl.top / fname
+    if path.is_file():
+        _log.debug("got bonus from memo %s", path)
+    else:
+        _impl.download_bonus(quest=quest, event=event)
+    inputs, answers = _impl.extract_bonus(path)
+    return inputs, answers
 
 
 def submit(
@@ -77,11 +99,12 @@ def submit(
 
 
 def __getattr__(name: str) -> t.Any:
-    if name == "data":
+    if name in ("data", "bonus"):
         quest, event = _impl.get_quest_and_event()
         if event is None:
             return
-        result = get_inputs(quest=quest, event=event)
+        get = get_inputs if name == "data" else get_bonus
+        result = get(quest=quest, event=event)
         return result
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 

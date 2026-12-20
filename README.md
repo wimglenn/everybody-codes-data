@@ -113,6 +113,28 @@ from ecd import data
 If you don't want to use this directory structure, call the `ecd.get_inputs()` function directly instead of using the import syntax. The getter function has no restrictions on script, module or package names.
 
 
+## Bonus inputs/answers for supporters
+
+The site has a bonus feature for [supporters](https://everybody.codes/support/contributions) where you can download all 100 versions of the input notes for a quest, along with the answers.
+Yes, in theory you could just scrape these inputs yourself by using the `--seed <1-100>` argument to `ecd` and submitting answers for each seed, but it's helpful that [Emil](https://www.linkedin.com/in/emil-kaczy%C5%84ski-a5a05872/) provides the download as a shortcut.
+If you've supported an event, you can get the bonus inputs and answers with:
+
+``` python
+from ecd import bonus
+```
+
+Or:
+
+``` python
+import ecd
+inputs, answers = ecd.get_bonus(quest=1, event=2024)
+```
+
+From this data, you can verify your code works as expected on every real input.
+
+_Note_: If you haven't supported the corresponding event, you'll get an HTTP 403 error there.
+
+
 ## Caching
 
 This library will cache inputs to avoid hitting the server unnecessarily.
