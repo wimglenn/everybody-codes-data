@@ -104,7 +104,8 @@ def test_get_http_with_proxy(monkeypatch, fake_token):
 
 
 def test_download_bonus(top, fake_token, pook):
-    pook.get("https://api.everybody.codes/event/2/1/bonusForSupporters").reply(200).body(b"foo")
+    uri = "https://api.everybody.codes/event/2/1/bonusForSupporters"
+    pook.get(uri).reply(200).body(b"foo")
     path = _impl.download_bonus(quest=1, event=2)
     assert path == top / f"everybody_codes_e2_q01.zip"
     assert path.read_bytes() == b"foo"

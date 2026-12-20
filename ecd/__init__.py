@@ -8,15 +8,17 @@ from urllib3 import BaseHTTPResponse
 from . import _impl
 from . import cli
 
-
 _log = logging.getLogger(__name__)
 
 
-BonusDict = t.TypedDict("BonusDict", {
-    "1": list[str],
-    "2": list[str],
-    "3": list[str],
-})
+BonusDict = t.TypedDict(
+    "BonusDict",
+    {
+        "1": list[str],
+        "2": list[str],
+        "3": list[str],
+    },
+)
 
 
 def get_inputs(*, quest: int, event: int, seed: int | None = None) -> dict[str, str]:
