@@ -1,6 +1,8 @@
 import json
 import logging
 
+import pytest
+
 import ecd
 
 
@@ -46,6 +48,23 @@ def test_get_bonus_uncached(top, mocker):
     download.assert_called_once_with(quest=1, event=2)
     extract.assert_called_once_with(top / "everybody_codes_e2_q01.zip")
     assert actual == ("foo", "bar")
+
+
+def test_get_bonus_bad_seed():
+    with pytest.raises(ValueError("seed must be in 1..100, got 0")):
+        ecd.get_bonus(quest=1, event=2, seed=0)
+
+
+def test_get_bonus_seed(top, mocker):
+    cached = top / "everybody_codes_e2_q01.zip"
+    cached.touch()
+    inputs = {"1": ["foo", "bar"], "2": ["baz", "qux"], "3": ["waldo", "xyzzy"]}
+    answers = {"1": ["1-0", "1-1"], "2": ["2-0", "2-1"], "3": ["3-0", "3-1"]}
+    extract = mocker.patch("ecd._impl.extract_bonus", return_value=(inputs, answers))
+    i, a = ecd.get_bonus(quest=1, event=2, seed=1)
+    extract.assert_called_once_with(cached)
+    assert i == {"1": "foo", "2": "baz", "3": "waldo"}
+    assert a == {"1": "1-0", "2": "2-0", "3": "3-0"}
 
 
 def test_get_inputs_uncached(top, mocker):
