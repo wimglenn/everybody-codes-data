@@ -11,14 +11,8 @@ from . import cli
 _log = logging.getLogger(__name__)
 
 
-BonusDict = t.TypedDict(
-    "BonusDict",
-    {
-        "1": list[str],
-        "2": list[str],
-        "3": list[str],
-    },
-)
+BonusDict = t.TypedDict("BonusDict", {"1": list[str], "2": list[str], "3": list[str]})
+PartsDict = t.TypedDict("PartsDict", {"1": str, "2": str, "3": str})
 
 
 def get_inputs(*, quest: int, event: int, seed: int | None = None) -> dict[str, str]:
@@ -48,9 +42,24 @@ def get_inputs(*, quest: int, event: int, seed: int | None = None) -> dict[str, 
     return result
 
 
-def get_bonus(*, quest: int, event: int) -> tuple[BonusDict, BonusDict]:
+@t.overload
+def get_bonus(*, quest: int, event: int, seed: None = None) -> tuple[BonusDict, BonusDict]: ...
+
+
+@t.overload
+def get_bonus(*, quest: int, event: int, seed: int) -> tuple[PartsDict, PartsDict]: ...
+
+
+def get_bonus(
+    *, quest: int, event: int, seed: int | None = None
+) -> tuple[BonusDict, BonusDict] | tuple[PartsDict, PartsDict]:
     """Return all 100 versions of the inputs and corresponding answers, available to
-    supporters (see https://everybody.codes/support/contributions)"""
+    supporters (see https://everybody.codes/support/contributions)
+
+    If seed (1-100) is given, return only the inputs and answers for that seed.
+    """
+    if seed is not None and not 1 <= seed <= 100:
+        raise ValueError(f"seed must be in 1..100, got {seed}")
     fname = f"everybody_codes_e{event}_q{quest:02d}.zip"
     path = _impl.top / fname
     if path.is_file():
@@ -58,6 +67,11 @@ def get_bonus(*, quest: int, event: int) -> tuple[BonusDict, BonusDict]:
     else:
         _impl.download_bonus(quest=quest, event=event)
     inputs, answers = _impl.extract_bonus(path)
+    if seed is None:
+        return inputs, answers
+    i = seed - 1
+    inputs: PartsDict = {"1": inputs["1"][i], "2": inputs["2"][i], "3": inputs["3"][i]}
+    answers: PartsDict = {"1": answers["1"][i], "2": answers["2"][i], "3": answers["3"][i]}
     return inputs, answers
 
 
